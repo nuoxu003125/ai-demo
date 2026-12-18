@@ -1,58 +1,65 @@
+import json
 import streamlit as st
 from openai import OpenAI
 
-st.set_page_config(page_title="智谱 GLM-4-Flash 助手", page_icon="🤖")
-st.title("🤖 我的第一个 AI 助手")
-st.caption("使用智谱AI 免费模型 GLM-4-Flash")
+st.set_page_config(page_title="简历匹配器", page_icon="📄")
+st.title("📄 简历打分器")
+st.caption("使用智谱免费模型 GLM-4-Flash · 输出结构化 JSON")
 
-# 在侧边栏输入 API Key
 with st.sidebar:
     st.header("设置")
     api_key = st.text_input("请输入智谱 API Key", type="password")
-    st.markdown("还没有 Key？去 [智谱开放平台](https://open.bigmodel.cn) 创建")
 
-# 初始化对话记录
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+resume = st.text_area("粘贴简历内容", height=180)
+jd = st.text_area("粘贴岗位描述 JD", height=180)
 
-# 显示历史消息
-for msg in st.session_state.messages:
-    with st.chat_message(msg["role"]):
-        st.markdown(msg["content"])
-
-# 聊天输入框
-prompt = st.chat_input("输入你想问的问题...")
-
-if prompt:
+if st.button("开始匹配分析"):
     if not api_key:
-        st.warning("请先在左侧输入你的 API Key")
+        st.warning("请先在左侧输入 API Key")
+        st.stop()
+    if not resume or not jd:
+        st.warning("请同时填写简历和岗位描述")
         st.stop()
 
-    # 显示用户消息
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
-        st.markdown(prompt)
+    system_prompt = """你是一个简历分析助手。
+请根据用户的简历和岗位描述，给出匹配分数（0-100）和缺失关键词列表。
+严格只输出一个JSON对象，不要输出Markdown代码块或额外解释。
+JSON格式：
+{
+  "match_score": 0到100的整数,
+  "missing_keywords": ["关键词1", "关键词2"],
+  "summary": "一句话总结"
+}"""
 
-    # 调用智谱AI（OpenAI 兼容接口）
+    user_content = f"【简历】\n{resume}\n\n【岗位描述JD】\n{jd}"
+
     try:
         client = OpenAI(
-            api_key=api_key,
+            api_key=api_key.strip(),
             base_url="https://open.bigmodel.cn/api/paas/v4/"
         )
+        with st.spinner("分析中..."):
+            response = client.chat.completions.create(
+                model="glm-4-flash",
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_content}
+                ],
+                temperature=0.1
+            )
+        content = response.choices[0].message.content.strip()
+        cleaned = content.removeprefix("```json").removesuffix("```").strip()
 
-        with st.chat_message("assistant"):
-            with st.spinner("思考中..."):
-                response = client.chat.completions.create(
-                    model="glm-4-flash",   # 免费模型
-                    messages=[
-                        {"role": m["role"], "content": m["content"]}
-                        for m in st.session_state.messages
-                    ]
-                )
-                reply = response.choices[0].message.content
-                st.markdown(reply)
-
-        st.session_state.messages.append({"role": "assistant", "content": reply})
+        try:
+            data = json.loads(cleaned)
+            st.success(f"匹配分数：{data.get('match_score')} / 100")
+            st.write("**缺失关键词：**", data.get("missing_keywords"))
+            st.write("**总结：**", data.get("summary"))
+            with st.expander("查看原始 JSON"):
+                st.code(json.dumps(data, ensure_ascii=False, indent=2), language="json")
+        except json.JSONDecodeError:
+            st.warning("模型输出不是标准 JSON，原始内容如下：")
+            st.code(content)
 
     except Exception as e:
         st.error(f"调用出错：{e}")
