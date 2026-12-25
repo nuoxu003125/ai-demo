@@ -6,10 +6,24 @@
 
 **面向谁**：没有求职经验的应届生（含专升本/工科背景同学）。  
 **解决什么问题**：不知道自己投的岗位缺什么关键词、简历该往哪改。  
-**功能**：粘贴简历和岗位 JD，输出匹配分数、缺失关键词和一句话总结。
+**功能**：粘贴简历和岗位 JD，输出 0-100 匹配分数、缺失关键词和一句话总结。
 
 - 在线体验：https://ai-demo-fuadkt28uuqm7s8xrvvqt8.streamlit.app/
 - 本地运行：`streamlit run app.py`
+
+### 示例结果
+
+高匹配示例（AI应用实施助理/产品助理岗）：输出约 85 / 100，并列出缺失关键词。
+
+<!-- 在这里放简历打分器截图，上传后把下面 src 换成你的 GitHub 图片链接 -->
+<img width="1782" height="1316" alt="简历打分器示例" src="这里替换成简历截图链接" />
+
+### 踩坑与改进（简历打分器）
+
+- 现象：运行调用时报 `UnicodeEncodeError: 'ascii' codec can't encode characters ... (header 'Authorization')`；模型偶尔返回带 ```json 包裹导致 `json.loads` 失败。
+- 原因：复制的 API Key 混入中文/全角字符或特殊空格；模型输出格式不完全稳定。
+- 改进：重新复制纯英文数字 Key，并在代码中对 Key 做 ASCII 清洗；解析前用 `removeprefix/removesuffix` 清理代码块，设置 `temperature=0.1`，解析失败时显示原始内容；解析后增加 0-100 分数范围兜底。
+- 结果：请求正常，能稳定解析 `match_score`、`missing_keywords`、`summary`。
 
 ## 2. 电子信息专业资料问答助手（rag_app.py）
 
@@ -20,22 +34,23 @@
 - 在线体验：https://ai-demo-n58r7piztg7u8lwpjr4jgc.streamlit.app/
 - 本地运行：`streamlit run rag_app.py`
 
-## 踩坑与改进
+### 失败样本：RAG 资料外问题（未提及价格）
 
-### 失败样本 1：模型不遵守 0-10 分规则
-- 现象：把规则改为 0-10 分后，页面仍出现 `40 / 10`。
-- 原因：免费小模型习惯百分制；示例不够具体时容易沿用旧习惯。
-- 改进：system prompt 的 JSON 示例写具体值并强调满分 10 分；解析后限制分数范围；`temperature=0.1`。
-- 结果：分数稳定在 0-10 范围内。
-
-### 失败样本 2：RAG 资料外问题（未提及价格）
 - 测试问题：`极光紫限量版售价多少钱？`（说明书未提价格）
 - 修改前：宽松导购提示词下，模型按常识推测价格或给出购买建议。
 - 修改动作：将 system_prompt 收紧为“只能根据【参考资料】原文回答，禁止用常识推测或编造；资料没有明确写到答案时，只回答‘资料中没有相关信息’”。
 - 修改后：同一问题明确回答“资料中没有相关信息”。
 - 结论：通过提示词约束，减少资料外问题编造。
 
-## RAG 基线评测（星河智能手表 X1 说明书）
+修改前截图：
+
+<img width="1782" height="1316" alt="RAG修改前" src="https://github.com/user-attachments/assets/a2e55ec4-51ca-4f9f-a36a-6d763336aba7" />
+
+修改后截图：
+
+<img width="1468" height="1224" alt="RAG修改后" src="https://github.com/user-attachments/assets/8196015a-a285-4019-8eb5-693958d72fe5" />
+
+### RAG 基线评测（星河智能手表 X1 说明书）
 
 | 编号 | 类型 | 问题 | 预期答案 | 实际结果 |
 |---|---|---|---|---|
@@ -53,6 +68,5 @@
 ## 通用配置
 
 - 依赖安装：`pip install -r requirements.txt`
-- 使用模型：智谱AI `glm-4-flash`（需在页面左侧填入自己的 API Key）
-<img width="1782" height="1316" alt="before" src="https://github.com/user-attachments/assets/a2e55ec4-51ca-4f9f-a36a-6d763336aba7" />
-<img width="1468" height="1224" alt="after" src="https://github.com/user-attachments/assets/8196015a-a285-4019-8eb5-693958d72fe5" />
+- 使用模型：智谱AI `glm-4-flash`（需在页面左侧填入自己的 API Key）<img width="1698" height="1332" alt="resume_low" src="https://github.com/user-attachments/assets/1124c738-c008-4a3a-b792-8524df9797df" />
+<img width="1694" height="1054" alt="resume_high" src="https://github.com/user-attachments/assets/5361de4a-fdbd-4220-bb41-2419d7df8cb8" />
