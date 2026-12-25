@@ -54,3 +54,5 @@
 
 - 依赖安装：`pip install -r requirements.txt`
 - 使用模型：智谱AI `glm-4-flash`（需在页面左侧填入自己的 API Key）
+<img width="1782" height="1316" alt="before" src="https://github.com/user-attachments/assets/a2e55ec4-51ca-4f9f-a36a-6d763336aba7" />
+<img width="1468" height="1224" alt="after" src="https://github.com/user-attachments/assets/8196015a-a285-4019-8eb5-693958d72fe5" />
